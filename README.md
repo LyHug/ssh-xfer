@@ -5,7 +5,7 @@
 | 文件 | 说明 |
 |---|---|
 | [`scripts/ssh-xfer`](scripts/ssh-xfer) | CLI（Python 3） |
-| [`SETUP.md`](SETUP.md) | 用户配置指南：SSH Host、密钥、对端 rsync、验证、排障 |
+| [`SETUP.md`](SETUP.md) | 用户配置指南：两侧 SSH（客户端/sshd/防火墙/名字解析）、密钥、rsync、验证、排障 |
 | [`SKILL.md`](SKILL.md) | agent 使用规则与命令选择 |
 | [`NOTES.md`](NOTES.md) | 设计、接口、测试、当前状态 |
 
