@@ -11,7 +11,7 @@
 | [`SKILL.md`](SKILL.md) | agent 调用规则；配置与验证分别用 SETUP / USAGE |
 | [`docs/NOTES.md`](docs/NOTES.md) | 设计、接口、测试、状态 |
 
-> 让 agent 协助配置与验证：新主机从 [`docs/SETUP.md`](docs/SETUP.md) 开始，连接检查和最小传输验证按 [`docs/USAGE.md`](docs/USAGE.md)；[`SKILL.md`](SKILL.md) 只规定调用边界。
+> 让 agent 协助配置与验证：新主机从 [`docs/SETUP.md`](docs/SETUP.md) 开始，连接检查和最小传输验证按 [`docs/USAGE.md`](docs/USAGE.md)。
 
 ## 快速用法
 
