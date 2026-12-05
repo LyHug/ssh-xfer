@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""ssh-xfer — rsync over SSH with explicit source/destination paths.
+
+No default host, no default transfer root, no daemon. The caller supplies the
+SSH Host alias and the exact paths, like rsync/scp.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import NoReturn
+
+SSH_OPTS = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"]
+RSYNC_OPTS = ["-a", "--partial", "--human-readable", "--protect-args"]
+LOG_DIR = Path(os.environ.get("XDG_STATE_HOME", str(Path.home() / ".local/state"))) / "ssh-xfer"
+LOG_FILE = LOG_DIR / "last.log"
+
+
+def die(message: str, code: int = 2) -> NoReturn:
+    print(f"ssh-xfer: {message}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+def host_from(args: argparse.Namespace) -> str:
+    host = args.host or os.environ.get("SSH_XFER_HOST")
+    if not host:
+        die("缺少 --host（或设置 SSH_XFER_HOST），例如 --host office-box")
+    return host
+
+
+def ssh_command(host: str, remote: str, args: argparse.Namespace) -> list[str]:
+    cmd = ["ssh", *SSH_OPTS]
+    for option in args.ssh_option:
+        cmd.extend(["-o", option])
+    cmd.extend([host, remote])
+    return cmd
+
+
+def log(line: str) -> None:
+    LOG_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(LOG_FILE, "a", encoding="utf-8") as fh:
+        fh.write(line.rstrip() + "\n")
+    try:
+        LOG_FILE.chmod(0o600)
+    except OSError:
+        pass
+
+
+def show_json(payload: object) -> None:
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
+def run(cmd: list[str], args: argparse.Namespace) -> int:
+    started = time.monotonic()
+    label = shlex.join(cmd)
+    if args.json:
+        proc = subprocess.run(cmd, text=True, capture_output=True, check=False)
+        elapsed = round(time.monotonic() - started, 2)
+        show_json({
+            "ok": proc.returncode == 0,
+            "exit": proc.returncode,
+            "elapsed_s": elapsed,
+            "command": label,
+            "stdout_tail": proc.stdout[-4000:],
+            "stderr_tail": proc.stderr[-4000:],
+        })
+        log(f"{time.strftime('%F %T')} exit={proc.returncode} elapsed={elapsed}s {label}")
+        return proc.returncode
+
+    proc = subprocess.run(cmd, check=False)
+    elapsed = round(time.monotonic() - started, 2)
+    log(f"{time.strftime('%F %T')} exit={proc.returncode} elapsed={elapsed}s {label}")
+    return proc.returncode
+
+
+def rsync_base(args: argparse.Namespace) -> list[str]:
+    cmd = ["rsync", *RSYNC_OPTS]
+    if args.json or args.quiet:
+        cmd.append("--quiet")
+    else:
+        cmd.append("--info=progress2")
+    if args.dry_run:
+        cmd.append("-n")
+    return cmd
+
+
+def remote_path(host: str, path: str) -> str:
+    if not path:
+        die("远端路径不能为空")
+    return f"{host}:{path}"
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    host = host_from(args)
+    checks: list[dict[str, object]] = []
+
+    def add(name: str, ok: bool, detail: str) -> None:
+        checks.append({"check": name, "ok": ok, "detail": detail})
+
+    add("local ssh", shutil.which("ssh") is not None, shutil.which("ssh") or "not found")
+    add("local rsync", shutil.which("rsync") is not None, shutil.which("rsync") or "not found")
+
+    parsed = subprocess.run(["ssh", "-G", host], text=True, capture_output=True, check=False)
+    if parsed.returncode == 0:
+        values = {}
+        for line in parsed.stdout.splitlines():
+            key, _, value = line.partition(" ")
+            if key in {"hostname", "user", "port"}:
+                values[key] = value.strip()
+        add("ssh config", True, f"{values.get('user', '?')}@{values.get('hostname', '?')}:{values.get('port', '22')}")
+    else:
+        add("ssh config", False, parsed.stderr.strip() or "ssh -G failed")
+
+    remote = "printf 'ssh-ok\\n'; printf 'home=%s\\n' \"$HOME\"; command -v rsync; rsync --version 2>/dev/null | head -1; df -Pk . 2>/dev/null | tail -1"
+    proc = subprocess.run(ssh_command(host, remote, args), text=True, capture_output=True, check=False)
+    add("ssh login", proc.returncode == 0, proc.stdout.strip() or proc.stderr.strip() or "failed")
+    if proc.returncode == 0:
+        add("remote rsync", "rsync" in proc.stdout or "/rsync" in proc.stdout, proc.stdout.strip()[-300:])
+        add("remote disk", "Filesystem" in proc.stdout or "/" in proc.stdout, proc.stdout.strip().splitlines()[-1] if proc.stdout.strip() else "")
+
+    if args.path:
+        remote_check = f"if [ -e {shlex.quote(args.path)} ]; then echo exists; else echo missing; fi; if [ -w {shlex.quote(args.path)} ]; then echo writable; else echo not-writable; fi"
+        p = subprocess.run(ssh_command(host, remote_check, args), text=True, capture_output=True, check=False)
+        add("remote path", p.returncode == 0, p.stdout.strip() or p.stderr.strip())
+
+    if args.json:
+        show_json({"host": host, "ok": all(bool(c["ok"]) for c in checks), "checks": checks})
+    else:
+        for check in checks:
+            mark = "ok" if check["ok"] else "FAIL"
+            print(f"[{mark:4}] {check['check']}: {check['detail']}")
+    return 0 if all(bool(c["ok"]) for c in checks) else 1
+
+
+def cmd_ls(args: argparse.Namespace) -> int:
+    host = host_from(args)
+    cmd = ssh_command(host, f"ls -la -- {shlex.quote(args.remote_path)}", args)
+    return run(cmd, args)
+
+
+def cmd_push(args: argparse.Namespace) -> int:
+    host = host_from(args)
+    local = os.path.expanduser(args.local)
+    if not os.path.exists(local):
+        die(f"本地路径不存在: {local}")
+    cmd = [*rsync_base(args), local, remote_path(host, args.remote)]
+    return run(cmd, args)
+
+
+def cmd_pull(args: argparse.Namespace) -> int:
+    host = host_from(args)
+    local = os.path.expanduser(args.local)
+    cmd = [*rsync_base(args), remote_path(host, args.remote), local]
+    return run(cmd, args)
+
+
+def cmd_sync(args: argparse.Namespace) -> int:
+    host = host_from(args)
+    if args.delete and not args.yes:
+        args.dry_run = True
+        code = _sync(args, host)
+        print("ssh-xfer: --delete 需要同时给 --yes；以上为 dry-run。", file=sys.stderr)
+        return 2 if code == 0 else code
+    return _sync(args, host)
+
+
+def _sync(args: argparse.Namespace, host: str) -> int:
+    cmd = rsync_base(args)
+    if args.delete:
+        cmd.append("--delete")
+    if args.pull:
+        cmd.extend([remote_path(host, args.src), os.path.expanduser(args.dst)])
+    else:
+        local = os.path.expanduser(args.src)
+        if not os.path.exists(local):
+            die(f"本地路径不存在: {local}")
+        cmd.extend([local, remote_path(host, args.dst)])
+    return run(cmd, args)
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    if not LOG_FILE.exists():
+        if args.json:
+            show_json({"ok": True, "log": str(LOG_FILE), "lines": []})
+        else:
+            print(f"还没有日志: {LOG_FILE}")
+        return 0
+    lines = LOG_FILE.read_text(encoding="utf-8").splitlines()[-20:]
+    if args.json:
+        show_json({"ok": True, "log": str(LOG_FILE), "lines": lines})
+    else:
+        print(f"# {LOG_FILE}")
+        print("\n".join(lines))
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="ssh-xfer",
+        description="rsync over SSH with explicit source and destination paths.",
+    )
+    parser.add_argument("--host", help="SSH Host alias (or SSH_XFER_HOST)")
+    parser.add_argument("--ssh-option", action="append", default=[], metavar="OPT",
+                        help="extra ssh -o option, repeatable")
+    parser.add_argument("--dry-run", action="store_true", help="pass -n to rsync")
+    parser.add_argument("--json", action="store_true", help="machine-readable output")
+    parser.add_argument("--quiet", action="store_true", help="suppress rsync progress")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("doctor", help="check ssh, rsync and disk")
+    p.add_argument("--path", help="optional remote path to inspect")
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("ls", help="list a remote path")
+    p.add_argument("remote_path")
+    p.set_defaults(func=cmd_ls)
+
+    p = sub.add_parser("push", help="local -> remote")
+    p.add_argument("local")
+    p.add_argument("remote")
+    p.set_defaults(func=cmd_push)
+
+    p = sub.add_parser("pull", help="remote -> local")
+    p.add_argument("remote")
+    p.add_argument("local")
+    p.set_defaults(func=cmd_pull)
+
+    p = sub.add_parser("sync", help="mirror local <-> remote (explicit paths)")
+    p.add_argument("src")
+    p.add_argument("dst")
+    p.add_argument("--pull", action="store_true", help="remote src -> local dst")
+    p.add_argument("--delete", action="store_true", help="delete extra files at destination")
+    p.add_argument("--yes", action="store_true", help="confirm --delete")
+    p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("status", help="show the last transfer log")
+    p.set_defaults(func=cmd_status)
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
