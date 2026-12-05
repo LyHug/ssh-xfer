@@ -16,7 +16,7 @@ This skill bundles the CLI at `scripts/ssh-xfer`. It is not guaranteed to be on 
 # or use <skill-dir>/scripts/ssh-xfer from anywhere
 ```
 
-If `ssh-xfer` is already on `PATH`, that is the same tool. Do not assume the bare command resolves.
+`ssh-xfer` is not installed on `PATH`. Always run `scripts/ssh-xfer` from this skill directory, or use `<skill-dir>/scripts/ssh-xfer`.
 
 ## Resolving HOST
 
@@ -47,6 +47,8 @@ scripts/ssh-xfer --host HOST pull REMOTE LOCAL
 scripts/ssh-xfer --host HOST sync SRC DST [--pull] [--delete --yes]
 scripts/ssh-xfer --host HOST status
 ```
+
+`--path` belongs to `doctor` and must follow it: `scripts/ssh-xfer --host HOST doctor --path PATH`. It is not a global option.
 
 Add `--json` when the result will be parsed instead of read by a human. Add `--dry-run` to preview rsync without changing anything.
 

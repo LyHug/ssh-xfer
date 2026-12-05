@@ -20,7 +20,8 @@ export SSH_XFER_HOST="$SSH_HOST"
 ```bash
 scripts/ssh-xfer --host "$SSH_HOST" doctor
 scripts/ssh-xfer --host "$SSH_HOST" doctor --path /srv/data
-# --path 检查对端路径存在且可写
+# --path 只能跟在 doctor 后面，不是全局选项
+# 检查对端路径存在且可写
 ```
 
 ### 1.3 对端列目录
