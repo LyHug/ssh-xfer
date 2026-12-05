@@ -187,87 +187,9 @@ ssh "$SSH_HOST" 'df -h "$HOME"; test -w "$HOME" && echo writable'
 
 目标目录不需要预先创建，`rsync` 会创建最后一级；父目录必须存在。
 
-## 4. 使用
+> 使用与验证见 [USAGE.md](USAGE.md)。
 
-`--host` 必填，也可以用环境变量。全局选项（`--host`、`--json`、`--dry-run`、`--quiet`、`--ssh-option`）放在子命令前后都可以：
-
-```bash
-export SSH_XFER_HOST="$SSH_HOST"
-```
-
-### HOST 从哪来
-
-`SSH_HOST` 是 `~/.ssh/config` 里的 `Host` 别名，不是 IP。`ssh-xfer` 不会自动扫描或猜测：由调用者给出；agent 需要先问用户，或读取 `~/.ssh/config` 里的 `Host` 列表确认。`ssh-xfer --host "$SSH_HOST" doctor` 会用 `ssh -G` 显示实际解析的 user/hostname/port。
-
-### 检查通道
-
-```bash
-scripts/ssh-xfer --host "$SSH_HOST" doctor
-scripts/ssh-xfer --host "$SSH_HOST" doctor --path /srv/data
-# --path 检查对端路径存在且可写
-```
-
-### 对端列目录
-
-```bash
-scripts/ssh-xfer --host "$SSH_HOST" ls /srv/data
-scripts/ssh-xfer --host "$SSH_HOST" ls projects/2026
-```
-
-### 推送 / 拉取
-
-```bash
-# 当前主机 → 对端
-scripts/ssh-xfer --host "$SSH_HOST" push ./report.pdf /srv/data/report.pdf
-scripts/ssh-xfer --host "$SSH_HOST" push ~/Pictures/2026-12/ /srv/photos/2026-12/
-
-# 对端 → 当前主机
-scripts/ssh-xfer --host "$SSH_HOST" pull /srv/data/report.pdf ./downloads/
-scripts/ssh-xfer --host "$SSH_HOST" pull /var/log/app/ ./logs/app/
-```
-
-路径就是 rsync 的语义：
-
-- 当前主机路径：相对当前目录，或绝对路径；
-- 对端路径：相对对端 `$HOME`，或以 `/` 开头的绝对路径；
-- 目录带尾斜杠 = 同步内容，不带 = 把目录本身放进去。
-
-### 镜像同步（会删除目标端多余文件）
-
-```bash
-# 先 dry-run
-scripts/ssh-xfer --host "$SSH_HOST" sync ~/docs/ /srv/backup/docs/ --delete
-
-# 确认后执行
-scripts/ssh-xfer --host "$SSH_HOST" sync ~/docs/ /srv/backup/docs/ --delete --yes
-
-# 反向：对端 → 当前主机
-scripts/ssh-xfer --host "$SSH_HOST" sync /srv/backup/docs/ ~/docs/ --pull --delete --yes
-```
-
-不加 `--yes` 时，`--delete` 只会 dry-run，不会删除。
-
-### 机器可读输出与日志
-
-```bash
-scripts/ssh-xfer --host "$SSH_HOST" --json doctor
-scripts/ssh-xfer --host "$SSH_HOST" --json push ./a.bin /data/a.bin
-scripts/ssh-xfer --host "$SSH_HOST" status
-```
-
-日志在 `~/.local/state/ssh-xfer/last.log`。
-
-## 5. 最小验证
-
-```bash
-scripts/ssh-xfer --host "$SSH_HOST" doctor
-printf 'hello\n' > /tmp/ssh-xfer-check.txt
-scripts/ssh-xfer --host "$SSH_HOST" push /tmp/ssh-xfer-check.txt /tmp/ssh-xfer-check.txt
-scripts/ssh-xfer --host "$SSH_HOST" pull /tmp/ssh-xfer-check.txt /tmp/ssh-xfer-check.back
-cmp /tmp/ssh-xfer-check.txt /tmp/ssh-xfer-check.back && echo ok
-```
-
-## 6. 排障
+## 4. 排障
 
 | 现象 | 检查 |
 |---|---|
