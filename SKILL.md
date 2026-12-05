@@ -24,6 +24,8 @@ If `ssh-xfer` is already on `PATH`, that is the same tool. Do not assume the bar
 
 Global options (`--host`, `--json`, `--dry-run`, `--quiet`, `--ssh-option`) may appear before or after the subcommand.
 
+Setup details: `docs/SETUP.md`. Usage and verification examples: `docs/USAGE.md`.
+
 
 
 Use it when the user wants to:
