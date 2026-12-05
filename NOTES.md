@@ -1,15 +1,15 @@
 # ssh-xfer-记录
 
 > 记录时间：2026-12-04 ｜ 用途：通用 SSH/rsync 文件传输工具 ｜ 归档：`~/OpenSourceProject/ssh-xfer/`
-> 相关：独立仓库；原通道记录在 infra 仓库 `remote/arch2514-cachyos2514/`（本地）
+> 相关：独立仓库；原通道记录在 infra 仓库 `agents/ssh-xfer-channel/`
 
 ## 结论
 
 - **选 Skill + CLI，不做 MCP**：通道本质是 `ssh`/`rsync`，CLI 足够；MCP 会多一层常驻服务。
 - **一份脚本两侧共用**：主机由 `--host` 指定，方向由 `push`/`pull` 指定；不再按主机名生成两份定制脚本。
 - **路径由调用者指定**：没有默认传输根、没有交换区、没有 `init`。
-- **已作为 pi skill 安装**（magpie library → `~/.pi/agent/skills/ssh-xfer`），但 CLI 不在 PATH；调用随附的 `scripts/ssh-xfer`。未注册 MCP。
-- 现有 `arch2514-sync` / `cachyos2514-sync` 保留；工具稳定后再迁移成 wrapper 或删除。
+- **已作为 pi skill 安装**（magpie library → `~/.pi/agent/skills/ssh-xfer`），但 CLI 不在 PATH；调用随附的 `scripts/ssh-xfer`。不做 MCP。
+- 旧 `arch2514-sync` / `cachyos2514-sync` 已从两侧机器和本仓库 artifacts 删除。
 
 ## 接口
 
@@ -69,6 +69,5 @@ ssh-xfer --host HOST status
 ## 后续
 
 - [x] 安装到 `~/.pi/agent/skills/ssh-xfer/`（magpie library 软链）
-- [ ] 把现有 `*-sync` 迁移为 `ssh-xfer --host ...` wrapper，或删除
-- [ ] 清理 `remote/.../artifacts/*-sync` 副本
-- [ ] 评估 MCP（暂不做）
+- [x] 删除两侧 `*-sync` 脚本与 `artifacts/*-sync` 副本
+- [x] 不做 MCP

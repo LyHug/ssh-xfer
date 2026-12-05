@@ -57,7 +57,6 @@ Add `--json` when the result will be parsed instead of read by a human. Add `--d
 5. **Do not transfer secrets by default.** Avoid `~/.ssh`, `~/.gnupg`, `~/.aws`, `.env`, `*.pem`, `*.key`, `id_*`, credential stores, and browser profiles unless the user explicitly asks for that exact path. Warn before doing so.
 6. **No sudo.** If the peer write fails on permissions, report the owner/mode and ask; do not wrap the transfer in sudo.
 7. **Use status/logs on failure.** `scripts/ssh-xfer --host HOST status` shows the last transfer; `doctor` separates SSH, rsync, disk, and path problems.
-8. **Do not modify the legacy `*-sync` scripts** while this tool is still in development. They remain the current channel entry points until migration is approved.
 
 ## Path semantics
 
