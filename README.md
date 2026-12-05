@@ -13,7 +13,7 @@
 
 > 让 agent 协助配置与验证：新主机从 [`docs/SETUP.md`](docs/SETUP.md) 开始，连接检查和最小传输验证按 [`docs/USAGE.md`](docs/USAGE.md)。
 
-> skill 安装推荐使用 [magpie](https://github.com/yetone/magpie) 的 Library 统一管理。
+> skill 安装推荐使用 [magpie](https://github.com/yetone/magpie) 的 Library（资源库，集中管理 skills、MCP、instructions 等）。
 
 ## 快速用法
 
