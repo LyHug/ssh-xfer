@@ -8,7 +8,7 @@
 - **选 Skill + CLI，不做 MCP**：通道本质是 `ssh`/`rsync`，CLI 足够；MCP 会多一层常驻服务。
 - **一份脚本两侧共用**：主机由 `--host` 指定，方向由 `push`/`pull` 指定；不再按主机名生成两份定制脚本。
 - **路径由调用者指定**：没有默认传输根、没有交换区、没有 `init`。
-- **暂不安装**：只放在本目录开发和测试，不写 `~/.pi/agent/skills/`，不注册 MCP。
+- **已作为 pi skill 安装**（magpie library → `~/.pi/agent/skills/ssh-xfer`），但 CLI 不在 PATH；调用随附的 `scripts/ssh-xfer`。未注册 MCP。
 - 现有 `arch2514-sync` / `cachyos2514-sync` 保留；工具稳定后再迁移成 wrapper 或删除。
 
 ## 接口
@@ -36,22 +36,39 @@ ssh-xfer --host HOST status
 - 不调用 `sudo`，不打印密钥。
 - SKILL.md 要求 agent 不主动传 `.ssh`、私钥、`.env` 等；用户明确要求时才传。
 
+## 修复（2026-12-04）
+
+| 编号 | 修复 |
+|---|---|
+| D1 | 所有远端命令经 `sh -c`，fish 登录 shell 下 `doctor --path` 可用 |
+| D2 | 全局选项改用 common parent parser，子命令前后都接受 |
+| D3 | `doctor` 的 `ssh login` / `remote rsync` / `remote disk` / `remote path` 改为单行 detail |
+| D4 | `remote disk` 改为解析 `df` 行，不再因 `home=/...` 恒真 |
+| B1 | CLI 不硬拦截敏感路径；`SKILL.md` 明确禁传清单 |
+
 ## 测试
 
 | 项 | 结果 |
 |---|---|
 | `python3 -m py_compile` | 通过 |
-| `doctor --host arch2514` | 通过（ssh、远端 rsync、磁盘） |
-| `push` 小文件 + `pull` 回读 | 通过（15B，`cmp` 一致） |
-| `sync --delete` 无 `--yes` | 通过：dry-run，退出 2，目标多余文件未删 |
-| `sync --delete --yes` | 通过：目标多余文件被删 |
+| CachyOS → Arch：`doctor` / push / pull | 通过 |
+| Arch → CachyOS（fish）：`doctor --path /tmp` | 通过，7 项全 ok |
+| Arch → CachyOS（fish）：`doctor --json`（后置） | 通过 |
+| Arch → CachyOS（fish）：`ls` / push / pull | 通过 |
+| `--json` 前置 / 后置 | 均通过 |
+| `--ssh-option` 后置 | 通过 |
+| `--host` 后置 | 通过 |
+| 带空格路径 push/pull | 通过，`cmp` 一致 |
+| `doctor` 文本输出 | 每项单行 |
+| `sync --delete` 无 `--yes` | dry-run，退出 2，未删除 |
+| `sync --delete --yes` | 目标多余文件被删 |
 | `sync --pull` | 通过 |
-| 缺少 `--host` | 通过：退出 2，提示 `--host` |
-| `--json doctor` | 通过 |
+| 缺少 `--host` | 退出 2，提示 `--host` |
+| 两侧安装副本 | 与仓库 sha256 一致 |
 
 ## 后续
 
-- [ ] 安装到 `~/.pi/agent/skills/ssh-xfer/`
+- [x] 安装到 `~/.pi/agent/skills/ssh-xfer/`（magpie library 软链）
 - [ ] 把现有 `*-sync` 迁移为 `ssh-xfer --host ...` wrapper，或删除
 - [ ] 清理 `remote/.../artifacts/*-sync` 副本
 - [ ] 评估 MCP（暂不做）

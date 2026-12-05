@@ -1,6 +1,6 @@
 # ssh-xfer 配置指南
 
-> 当前工具在仓库开发目录，尚未安装。开发期把下文的 `ssh-xfer` 换成 `scripts/ssh-xfer`（相对仓库或技能目录）；安装后命令才是 `ssh-xfer`。
+> 当前工具已作为 skill 安装，CLI 不在 PATH。下文的 `ssh-xfer` 请换成 `scripts/ssh-xfer`（相对仓库或技能目录）；如果以后把它加入 PATH，命令才是 `ssh-xfer`。
 
 `ssh-xfer` 只做一件事：用 `rsync` 通过 SSH 在本地和远端之间复制/同步文件。它不预设主机、目录、系统或网络环境，路径由调用者明确给出。
 
@@ -9,7 +9,7 @@
 | 侧 | 需要 |
 |---|---|
 | 本地 | `ssh`、`rsync`、`python3` |
-| 远端 | `sshd`、`rsync`、POSIX shell（`sh`） |
+| 远端 | `sshd`、`rsync`、有 `sh`（登录 shell 可以是 fish） |
 | 网络 | 能访问 SSH Host；不要求 mDNS，也不要求特定路由方式 |
 
 先确认本地：
@@ -94,7 +94,7 @@ ssh HOST 'df -h "$HOME"; test -w "$HOME" && echo writable'
 
 ## 5. 使用
 
-`--host` 必填，也可以用 `SSH_XFER_HOST`：
+`--host` 必填，也可以用 `SSH_XFER_HOST`。全局选项（`--host`、`--json`、`--dry-run`、`--quiet`、`--ssh-option`）放在子命令前后都可以：
 
 ```bash
 export SSH_XFER_HOST=office-box
@@ -105,6 +105,7 @@ export SSH_XFER_HOST=office-box
 ```bash
 ssh-xfer --host HOST doctor
 ssh-xfer --host HOST doctor --path /srv/data
+# --path 检查远端路径存在且可写
 ```
 
 ### 远程列目录

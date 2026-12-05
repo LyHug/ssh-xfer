@@ -22,4 +22,4 @@
 
 ## 状态
 
-开发完成、测试通过，**尚未安装**到 `~/.pi/agent/skills/`，也未注册 MCP。现有 `*-sync` 脚本保留，迁移待批准。
+已作为 pi skill 安装到 `~/.pi/agent/skills/ssh-xfer`（magpie library 软链）；CLI 不在 PATH，使用随附的 `scripts/ssh-xfer`。未注册 MCP。现有 `*-sync` 脚本保留，迁移待批准。
