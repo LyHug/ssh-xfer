@@ -1,6 +1,6 @@
 # ssh-xfer 配置指南
 
-> 当前工具在仓库开发目录，尚未安装。开发期把下文的 `ssh-xfer` 换成 `agents/ssh-xfer/scripts/ssh-xfer`；安装后命令才是 `ssh-xfer`。
+> 当前工具在仓库开发目录，尚未安装。开发期把下文的 `ssh-xfer` 换成 `scripts/ssh-xfer`（相对仓库或技能目录）；安装后命令才是 `ssh-xfer`。
 
 `ssh-xfer` 只做一件事：用 `rsync` 通过 SSH 在本地和远端之间复制/同步文件。它不预设主机、目录、系统或网络环境，路径由调用者明确给出。
 
