@@ -74,18 +74,6 @@ scripts/ssh-xfer --host "$SSH_HOST" status
 
 日志在 `~/.local/state/ssh-xfer/last.log`。
 
-### 1.7 手动快捷方式
-
-两侧安装同一份 `xfer-shortcut`，命令相同；对端从 `~/.config/ssh-xfer/host` 读取：
-
-```bash
-xfer-push SRC DST
-xfer-pull SRC DST
-xfer-sync SRC DST [--pull] [--delete --yes]
-```
-
-`DST` 必须显式给出；`SSH_XFER_HOST` 可覆盖 host 配置。PATH 不含 `~/.local/bin` 时用 `~/.local/bin/xfer-push`。
-
 ## 2. 最小验证
 
 ```bash
