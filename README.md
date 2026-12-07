@@ -28,3 +28,15 @@ SSH_HOST=office-box
 ```
 
 `--host` 是 `~/.ssh/config` 里的 `Host` 别名；工具不扫描或猜测主机。
+
+## 手动快捷方式
+
+两侧安装同一份 `scripts/xfer-shortcut`，命令名相同；对端从 `~/.config/ssh-xfer/host` 读取：
+
+```bash
+xfer-push SRC DST
+xfer-pull SRC DST
+xfer-sync SRC DST [--pull] [--delete --yes]
+```
+
+`DST` 必须显式给出；`SSH_XFER_HOST` 可覆盖 host 配置。

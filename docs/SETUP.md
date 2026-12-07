@@ -164,6 +164,33 @@ chmod 600 ~/.ssh/authorized_keys
 
 两侧各自维护自己的 `~/.ssh/config`、密钥和 sshd/防火墙；工具不假设哪一端是“客户端”或“服务端”。
 
+### 2.7 手动快捷方式（可选）
+
+两侧安装同一份 `scripts/xfer-shortcut`；命令名相同，只有 host 配置不同：
+
+```bash
+install -m 755 scripts/xfer-shortcut ~/.local/bin/xfer-shortcut
+ln -sf xfer-shortcut ~/.local/bin/xfer-push
+ln -sf xfer-shortcut ~/.local/bin/xfer-pull
+ln -sf xfer-shortcut ~/.local/bin/xfer-sync
+
+mkdir -p ~/.config/ssh-xfer
+printf '%s\n' "$SSH_HOST" > ~/.config/ssh-xfer/host
+```
+
+使用：
+
+```bash
+xfer-push SRC DST
+xfer-pull SRC DST
+xfer-sync SRC DST [--pull] [--delete --yes]
+```
+
+- `DST` 必须显式给出；
+- `SSH_XFER_HOST` 可临时覆盖 host 配置；
+- `xfer-sync --delete` 仍需 `--yes`；
+- 如果 `~/.local/bin` 不在 PATH（常见于非登录 shell），用 `~/.local/bin/xfer-push`，或在 shell 配置里加入 `export PATH="$HOME/.local/bin:$PATH"`。
+
 ## 3. 对端的 rsync 与目录
 
 按发行版安装：

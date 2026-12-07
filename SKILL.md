@@ -26,6 +26,8 @@ Global options (`--host`, `--json`, `--dry-run`, `--quiet`, `--ssh-option`) may 
 
 Setup details: `docs/SETUP.md`. Usage and verification examples: `docs/USAGE.md`.
 
+Manual shortcuts `xfer-push` / `xfer-pull` / `xfer-sync` read `~/.config/ssh-xfer/host`; prefer `scripts/ssh-xfer --host` when you need explicit control.
+
 
 
 Use it when the user wants to:

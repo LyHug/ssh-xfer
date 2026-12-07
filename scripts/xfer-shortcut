@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# xfer-shortcut：从 ~/.config/ssh-xfer/host 读取对端，调用 ssh-xfer 的 push/pull/sync。
+set -euo pipefail
+
+mode=${0##*/}
+case "$mode" in
+  xfer-push) cmd=push ;;
+  xfer-pull) cmd=pull ;;
+  xfer-sync) cmd=sync ;;
+  *) printf 'xfer-shortcut: 请通过 xfer-push / xfer-pull / xfer-sync 调用\n' >&2; exit 2 ;;
+esac
+
+host=${SSH_XFER_HOST:-}
+if [[ -z "$host" ]]; then
+  cfg=${XDG_CONFIG_HOME:-$HOME/.config}/ssh-xfer/host
+  if [[ -r "$cfg" ]]; then
+    host=$(head -n 1 "$cfg" | tr -d '[:space:]')
+  fi
+fi
+[[ -n "$host" ]] || {
+  printf 'xfer-shortcut: 缺少对端；设置 SSH_XFER_HOST 或 %s/ssh-xfer/host\n' "${XDG_CONFIG_HOME:-$HOME/.config}" >&2
+  exit 2
+}
+
+[[ $# -ge 2 ]] || {
+  printf '用法: %s SRC DST [rsync/ssh-xfer 选项]\n' "$mode" >&2
+  exit 2
+}
+
+cli=$HOME/.pi/agent/skills/ssh-xfer/scripts/ssh-xfer
+[[ -x "$cli" ]] || {
+  printf 'xfer-shortcut: 找不到 skill CLI: %s\n' "$cli" >&2
+  exit 2
+}
+
+exec "$cli" --host "$host" "$cmd" "$@"
